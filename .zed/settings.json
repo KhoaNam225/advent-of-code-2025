@@ -1,0 +1,26 @@
+{
+  "lsp": {
+    "clangd": {
+      "initialization_options": {
+        "clangdFileStatus": true,
+        "fallbackFlags": ["-std=c++20"]
+      }
+    }
+  },
+  "languages": {
+    "C++": {
+      "language_servers": ["clangd"],
+      "formatter": {
+        "language_server": {
+          "name": "clangd"
+        }
+      },
+      "code_actions_on_format": {
+        "source.fixAll.clang-tidy": true
+      }
+    },
+    "C": {
+      "language_servers": ["clangd"]
+    }
+  }
+}

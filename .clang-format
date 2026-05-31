@@ -1,0 +1,8 @@
+# This enables alignment of consecutive assignment operators (=)
+AlignConsecutiveAssignments: AcrossEmptyLines
+# Use a modern style as a base (Google, LLVM, or Chromium)
+BasedOnStyle: Google
+# Indentation width
+IndentWidth: 4
+TabWidth: 4
+Language: Cpp
