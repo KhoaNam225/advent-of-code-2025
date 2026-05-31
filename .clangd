@@ -1,15 +1,6 @@
-CompileFlags:
-  Add:
-    - -I${workspaceFolder}/include
-    - -std=c++20
-    - -fPIC
-    - -Wall
-    - -Wextra
-
 InlayHints:
   Enabled: true
-  ParameterHints: true
-  TypeHints: true
+  ParameterNames: true
   DeducedTypes: true
 
 Hover:
@@ -17,3 +8,6 @@ Hover:
 
 Index:
   Background: Build
+
+Diagnostics:
+  UnusedIncludes: Strict

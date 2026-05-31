@@ -1,26 +1,26 @@
 {
+  "show_completions_on_input": true,
   "lsp": {
     "clangd": {
       "initialization_options": {
         "clangdFileStatus": true,
-        "fallbackFlags": ["-std=c++20"]
-      }
-    }
+        "fallbackFlags": ["-std=c++20"],
+      },
+    },
   },
   "languages": {
     "C++": {
+      "format_on_save": "on",
       "language_servers": ["clangd"],
       "formatter": {
         "language_server": {
-          "name": "clangd"
-        }
+          "name": "clangd",
+        },
       },
       "code_actions_on_format": {
-        "source.fixAll.clang-tidy": true
-      }
+        "source.fixAll.clang-tidy": true,
+        "source.organizeImports": true,
+      },
     },
-    "C": {
-      "language_servers": ["clangd"]
-    }
-  }
+  },
 }

@@ -1,0 +1,7 @@
+-Iinclude
+-x
+c++-header
+-std=c++20
+-fPIC
+-Wall
+-Wextra
