@@ -47,6 +47,24 @@ bool Vector::contains(const Tile& point) const {
     return false;
 }
 
+bool Vector::contains(const double x, const double y) const {
+    auto [vector_x_start, vector_x_end] =
+        std::minmax({m_start.get_x(), m_end.get_x()});
+    auto [vector_y_start, vector_y_end] =
+        std::minmax({m_start.get_y(), m_end.get_y()});
+
+    bool same_x     = x == m_start.get_x() && m_start.get_x() == m_end.get_x();
+    bool same_y     = y == m_start.get_y() && m_start.get_y() == m_end.get_y();
+
+    bool x_in_range = x >= vector_x_start && x <= vector_x_end;
+    bool y_in_range = y >= vector_y_start && y <= vector_y_end;
+
+    if (same_x && y_in_range) return true;
+    if (same_y && x_in_range) return true;
+
+    return false;
+}
+
 bool Vector::is_intersected_with(const Tile& point) const {
     auto [vector_x_start, vector_x_end] =
         std::minmax({m_start.get_x(), m_end.get_x()});
@@ -59,6 +77,22 @@ bool Vector::is_intersected_with(const Tile& point) const {
         return false;
 
     if (vector_x_start < point.get_x())
+        return false;  // Because the line is only vertical or horizontal
+
+    return true;
+}
+
+bool Vector::is_intersected_with(const double x, const double y) const {
+    auto [vector_x_start, vector_x_end] =
+        std::minmax({m_start.get_x(), m_end.get_x()});
+    auto [vector_y_start, vector_y_end] =
+        std::minmax({m_start.get_y(), m_end.get_y()});
+
+    if (vector_y_start == vector_y_end) return false;
+
+    if (y < vector_y_start || y > vector_y_end) return false;
+
+    if (vector_x_start < x)
         return false;  // Because the line is only vertical or horizontal
 
     return true;

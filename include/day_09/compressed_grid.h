@@ -6,6 +6,7 @@
 #include <vector>
 
 #include "day_09/tile.h"
+#include "day_09/vector.h"
 
 class CompressedGrid {
    private:
@@ -28,5 +29,8 @@ class CompressedGrid {
 
     void print_x_coord_mapping();
     void print_y_coord_mapping();
+
+    std::vector<std::vector<int>> build_cell_position_grid(
+        const std::vector<Vector>& polygon);
 };
 #endif

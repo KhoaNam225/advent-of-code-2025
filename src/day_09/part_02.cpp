@@ -5,19 +5,17 @@
 #include "day_09/tile.h"
 #include "day_09/vector.h"
 #include "io/file_reader.h"
+#include "matrix_util/matrix_util.h"
 #include "string_util/string_util.h"
 
 Tile parse_line_into_tile(const std::string& line);
 std::vector<Tile> get_rectangle_vertices(const Tile& a, const Tile& b);
 std::vector<Vector> get_rectangle_edges(const Tile& a, const Tile& b);
-bool is_inside_polygon(const std::vector<Vector>& polygon,
-                       const Tile& point_to_check);
-bool is_cutting_polygon(const std::vector<Vector>& polygon,
-                        const std::vector<Vector>& rectangle);
+bool is_inside_polygon(const std::vector<Vector>& polygon, const Tile& point_to_check);
+bool is_cutting_polygon(const std::vector<Vector>& polygon, const std::vector<Vector>& rectangle);
 int main(int argc, char* argv[]) {
     if (argc != 2) {
-        std::cout << std::format("Usage: {} <input_file>", argv[0])
-                  << std::endl;
+        std::cout << std::format("Usage: {} <input_file>", argv[0]) << std::endl;
         return 1;
     }
 
@@ -48,11 +46,15 @@ int main(int argc, char* argv[]) {
 
     CompressedGrid compressed_grid(tiles);
 
-    std::cout << "\nx-coordinates mapping\n";
+    std::cout << "\nX-COORDINATES MAPPING\n";
     compressed_grid.print_x_coord_mapping();
 
-    std::cout << "\ny-coordinates mapping\n";
+    std::cout << "\nY-COORDINATES MAPPING\n";
     compressed_grid.print_y_coord_mapping();
+
+    std::cout << "\nCELLS POSITION GRID\n";
+    std::vector<std::vector<int>> cell_position_grid = compressed_grid.build_cell_position_grid(main_vectors);
+    print_matrix(cell_position_grid);
 
     return 0;
 }
@@ -77,28 +79,23 @@ std::vector<Tile> get_rectangle_vertices(const Tile& a, const Tile& b) {
     return {a, b, third_point, fourth_point};
 }
 
-bool is_inside_polygon(const std::vector<Vector>& polygon,
-                       const Tile& point_to_check) {
+bool is_inside_polygon(const std::vector<Vector>& polygon, const Tile& point_to_check) {
     int intersect_line = 0;
     for (const Vector& poly_vector : polygon) {
         if (poly_vector.contains(point_to_check)) return true;
 
         if (poly_vector.is_intersected_with(point_to_check)) intersect_line++;
     }
-    std::cout << std::format("Point {} intersects with {} lines\n",
-                             point_to_check.to_string(), intersect_line);
+    std::cout << std::format("Point {} intersects with {} lines\n", point_to_check.to_string(), intersect_line);
 
     return intersect_line % 2 == 1;
 }
 
-bool is_cutting_polygon(const std::vector<Vector>& polygon,
-                        const std::vector<Vector>& rectangle) {
+bool is_cutting_polygon(const std::vector<Vector>& polygon, const std::vector<Vector>& rectangle) {
     for (const Vector& rect_edge : rectangle) {
         for (const Vector& polygon_edge : polygon) {
             if (rect_edge.is_intersected_with_line(polygon_edge)) {
-                std::cout << std::format("{} intersects with {}",
-                                         rect_edge.to_string(),
-                                         polygon_edge.to_string());
+                std::cout << std::format("{} intersects with {}", rect_edge.to_string(), polygon_edge.to_string());
                 return true;
             }
         }

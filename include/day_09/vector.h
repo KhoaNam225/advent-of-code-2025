@@ -22,9 +22,11 @@ class Vector {
     long long cross_product_with(const Vector& other) const;
 
     bool contains(const Tile& point) const;
+    bool contains(const double x, const double y) const;
 
     bool is_intersected_with(const Tile& point)
         const;  // line intersect with point is weird, but... meh..
+    bool is_intersected_with(const double x, const double y) const;
     bool is_intersected_with_line(const Vector& other) const;
 
     std::string to_string() const;
