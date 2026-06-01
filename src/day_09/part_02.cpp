@@ -56,6 +56,9 @@ int main(int argc, char* argv[]) {
     std::vector<std::vector<int>> cell_position_grid = compressed_grid.build_cell_position_grid(main_vectors);
     print_matrix(cell_position_grid);
 
+    std::cout << "\nPREFIX SUM GRID\n";
+    std::vector<std::vector<int>> prefix_sum_grid = compressed_grid.build_prefix_sum_grid(cell_position_grid);
+    print_matrix(prefix_sum_grid);
     return 0;
 }
 

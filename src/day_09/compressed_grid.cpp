@@ -100,3 +100,39 @@ std::vector<std::vector<int>> CompressedGrid::build_cell_position_grid(const std
 
     return cell_position_grid;
 }
+
+int CompressedGrid::get_prefix_sum_at(const std::vector<std::vector<int>>& prefix_sum_grid, const int row,
+                                      const int col) const {
+    if (row < 0 || col < 0) return 0;
+
+    return prefix_sum_grid[static_cast<std::size_t>(row)][static_cast<std::size_t>(col)];
+}
+
+std::vector<std::vector<int>> CompressedGrid::build_prefix_sum_grid(
+    const std::vector<std::vector<int>>& cells_position_grid) const {
+    std::cout << std::format("Building prefix sum grid for cell position grid of dimension {}x{}\n",
+                             m_compressed_grid_rows - 1, m_compressed_grid_cols - 1);
+    std::vector<std::vector<int>> prefix_sum_grid(
+        static_cast<std::size_t>(m_compressed_grid_rows - 1),
+        std::vector<int>(static_cast<std::size_t>(m_compressed_grid_cols - 1), 0));
+
+    for (int row = 0; row < m_compressed_grid_rows - 1; row++) {
+        for (int col = 0; col < m_compressed_grid_cols - 1; col++) {
+            if (row == 0 && col == 0) {
+                prefix_sum_grid[static_cast<std::size_t>(row)][static_cast<std::size_t>(col)] =
+                    cells_position_grid[static_cast<std::size_t>(row)][static_cast<std::size_t>(col)];
+                continue;
+            }
+
+            int left_sum    = CompressedGrid::get_prefix_sum_at(prefix_sum_grid, row, col - 1);
+            int up_sum      = CompressedGrid::get_prefix_sum_at(prefix_sum_grid, row - 1, col);
+            int up_left_sum = CompressedGrid::get_prefix_sum_at(prefix_sum_grid, row - 1, col - 1);
+            int sum         = left_sum + up_sum - up_left_sum +
+                      cells_position_grid[static_cast<std::size_t>(row)][static_cast<std::size_t>(col)];
+
+            prefix_sum_grid[static_cast<std::size_t>(row)][static_cast<std::size_t>(col)] = sum;
+        }
+    }
+
+    return prefix_sum_grid;
+}

@@ -19,8 +19,10 @@ class CompressedGrid {
     std::unordered_map<int, int> m_uncompressed_x_coord;
     std::unordered_map<int, int> m_uncompressed_y_coord;
 
-    std::pair<std::unordered_map<int, int>, std::unordered_map<int, int>>
-    compress_coordinate(const std::vector<int>& original_coordinates);
+    std::pair<std::unordered_map<int, int>, std::unordered_map<int, int>> compress_coordinate(
+        const std::vector<int>& original_coordinates);
+
+    int get_prefix_sum_at(const std::vector<std::vector<int>>& prefix_sum_grid, const int row, const int col) const;
 
     void print_coord_mapping(const std::unordered_map<int, int>& coords_map);
 
@@ -30,7 +32,8 @@ class CompressedGrid {
     void print_x_coord_mapping();
     void print_y_coord_mapping();
 
-    std::vector<std::vector<int>> build_cell_position_grid(
-        const std::vector<Vector>& polygon);
+    std::vector<std::vector<int>> build_cell_position_grid(const std::vector<Vector>& polygon);
+
+    std::vector<std::vector<int>> build_prefix_sum_grid(const std::vector<std::vector<int>>& cells_position_grid) const;
 };
 #endif
