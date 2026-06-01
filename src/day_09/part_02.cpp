@@ -1,6 +1,7 @@
 #include <iostream>
 #include <vector>
 
+#include "day_09/compressed_grid.h"
 #include "day_09/tile.h"
 #include "day_09/vector.h"
 #include "io/file_reader.h"
@@ -32,11 +33,9 @@ int main(int argc, char* argv[]) {
 
     std::vector<Vector> main_vectors;
     main_vectors.reserve(tiles.size());
-
     for (std::size_t i = 0; i < tiles.size(); i++) {
         const Tile& vertex_a = tiles[i];
         const Tile& vertex_b = tiles[(i + 1) % tiles.size()];
-
         Vector new_vector(vertex_a, vertex_b);
         main_vectors.push_back(new_vector);
     }
@@ -47,53 +46,14 @@ int main(int argc, char* argv[]) {
     }
     std::cout << std::endl;
 
-    std::cout << "FINDING LARGEST RECTANGLES" << std::endl;
-    long long max_area = 0;
-    for (std::size_t i = 0; i < tiles.size() - 1; i++) {
-        for (std::size_t j = i + 1; j < tiles.size(); j++) {
-            Tile a = tiles[i];
-            Tile b = tiles[j];
+    CompressedGrid compressed_grid(tiles);
 
-            std::cout << std::format("Checking rectangle {} <---> {}\n",
-                                     a.to_string(), b.to_string());
+    std::cout << "\nx-coordinates mapping\n";
+    compressed_grid.print_x_coord_mapping();
 
-            std::vector<Tile> rectangle_vertices = get_rectangle_vertices(a, b);
-            bool valid_rect                      = true;
+    std::cout << "\ny-coordinates mapping\n";
+    compressed_grid.print_y_coord_mapping();
 
-            for (const Tile& vertex : rectangle_vertices) {
-                bool inside_polygon = is_inside_polygon(main_vectors, vertex);
-
-                if (!inside_polygon) {
-                    valid_rect = false;
-                    break;
-                }
-            }
-
-            if (valid_rect) {
-                std::vector<Vector> rect_edges = get_rectangle_edges(a, b);
-                bool cutting_polygon =
-                    is_cutting_polygon(main_vectors, rect_edges);
-
-                if (cutting_polygon) {
-                    valid_rect = false;
-                }
-            }
-
-            if (valid_rect) {
-                long long area = a.rectangle_area_with(b);
-                max_area       = max_area < area ? area : max_area;
-                std::cout << std::format("==> VALID rectangle with area {}\n",
-                                         area);
-            } else {
-                std::cout << std::format("==> INVALID rectangle\n");
-            }
-
-            std::cout << std::endl;
-        }
-    }
-
-    std::cout << std::format("LARGEST RECTANGLE FOUND WITH AREA: {}", max_area)
-              << std::endl;
     return 0;
 }
 
