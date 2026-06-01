@@ -1,11 +1,13 @@
 #include "day_09/compressed_grid.h"
 
 #include <algorithm>
+#include <cstdlib>
 #include <format>
 #include <iostream>
 #include <iterator>
 #include <unordered_map>
 #include <unordered_set>
+#include <utility>
 #include <vector>
 
 #include "day_09/tile.h"
@@ -72,6 +74,12 @@ CompressedGrid::CompressedGrid(const std::vector<Tile>& tiles) {
     m_uncompressed_y_coord = compressed_y_maps.second;
     m_compressed_grid_rows = static_cast<int>(uncompressed_y_coords.size());
 
+    std::transform(tiles.begin(), tiles.end(), std::inserter(m_red_tile_coords, m_red_tile_coords.end()),
+                   [this](const Tile& tile) {
+                       return std::pair<int, int>(m_compressed_x_coord[tile.get_x()],
+                                                  m_compressed_y_coord[tile.get_y()]);
+                   });
+
     std::cout << std::format("Compressed original grid into a grid of size {} x {}\n", m_compressed_grid_rows,
                              m_compressed_grid_cols);
 }
@@ -90,8 +98,6 @@ std::vector<std::vector<int>> CompressedGrid::build_cell_position_grid(const std
             double mid_point_y = static_cast<double>(m_uncompressed_y_coord[row] + m_uncompressed_y_coord[row + 1]) / 2;
 
             bool inside_polygon = is_inside_polygon(polygon, mid_point_x, mid_point_y);
-            std::cout << std::format("Mid point [{}, {}] is {}\n", mid_point_x, mid_point_y,
-                                     inside_polygon ? "inside" : "outside");
             cols.push_back(inside_polygon);
         }
 
@@ -135,4 +141,55 @@ std::vector<std::vector<int>> CompressedGrid::build_prefix_sum_grid(
     }
 
     return prefix_sum_grid;
+}
+
+int CompressedGrid::get_rectangle_sum(const std::vector<std::vector<int>>& prefix_sum_grid, const int row_1,
+                                      const int col_1, const int row_2, const int col_2) const {
+    if (row_1 == row_2 || col_1 == col_2) return 0;
+
+    int cell_2_row  = row_2 - 1;
+    int cell_2_col  = col_2 - 1;
+
+    int cell_2_sum  = CompressedGrid::get_prefix_sum_at(prefix_sum_grid, cell_2_row, cell_2_col);
+    int up_left_sum = CompressedGrid::get_prefix_sum_at(prefix_sum_grid, row_1 - 1, col_1 - 1);
+    int up_sum      = CompressedGrid::get_prefix_sum_at(prefix_sum_grid, row_1 - 1, cell_2_col);
+    int left_sum    = CompressedGrid::get_prefix_sum_at(prefix_sum_grid, cell_2_row, col_1 - 1);
+
+    int final_sum   = cell_2_sum - left_sum - up_sum + up_left_sum;
+    return final_sum;
+}
+
+long long CompressedGrid::original_rect_area(int row_1, int col_1, int row_2, int col_2) const {
+    int orig_x_1 = m_uncompressed_x_coord.at(col_1);
+    int orig_y_1 = m_uncompressed_y_coord.at(row_1);
+
+    int orig_x_2 = m_uncompressed_x_coord.at(col_2);
+    int orig_y_2 = m_uncompressed_y_coord.at(row_2);
+
+    return static_cast<long long>(abs(orig_x_1 - orig_x_2) + 1) * static_cast<long long>(abs(orig_y_1 - orig_y_2) + 1);
+}
+
+long long CompressedGrid::get_largest_sub_rectangle(const std::vector<std::vector<int>>& prefix_sum_grid) {
+    long long largest_rect_area = 0;
+    for (std::size_t i = 0; i < m_red_tile_coords.size(); i++) {
+        for (std::size_t j = i + 1; j < m_red_tile_coords.size(); j++) {
+            auto [cx_a, ry_a]     = m_red_tile_coords[i];
+            auto [cx_b, ry_b]     = m_red_tile_coords[j];
+
+            int col_1             = std::min(cx_a, cx_b);
+            int col_2             = std::max(cx_a, cx_b);
+            int row_1             = std::min(ry_a, ry_b);
+            int row_2             = std::max(ry_a, ry_b);
+
+            int rect_sum          = get_rectangle_sum(prefix_sum_grid, row_1, col_1, row_2, col_2);
+            int expected_rect_sum = (row_2 - row_1) * (col_2 - col_1);
+
+            if (rect_sum == expected_rect_sum) {
+                long long rect_original_area = CompressedGrid::original_rect_area(row_1, col_1, row_2, col_2);
+                largest_rect_area            = std::max(largest_rect_area, rect_original_area);
+            }
+        }
+    }
+
+    return largest_rect_area;
 }
