@@ -1,4 +1,6 @@
 -Iinclude
+-isystem
+third_party/eigen
 -x
 c++-header
 -std=c++20
