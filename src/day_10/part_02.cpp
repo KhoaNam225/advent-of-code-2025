@@ -1,5 +1,6 @@
 #include <io/file_reader.h>
 
+#include <Eigen/Core>
 #include <Eigen/Dense>
 #include <Eigen/LU>
 #include <Eigen/QR>
@@ -10,8 +11,10 @@
 #include <stdexcept>
 
 std::vector<std::vector<int>> get_buttons(const std::string& line);
-std::vector<int> get_joltage(const std::string& line);
-Eigen::MatrixXd build_buttons_matrix(const std::vector<std::vector<int>>& buttons, const std::vector<int>& joltage);
+std::vector<double> get_joltage(const std::string& line);
+Eigen::MatrixXd build_buttons_matrix(const std::vector<std::vector<int>>& buttons, const std::vector<double>& joltage);
+std::pair<Eigen::MatrixXd, Eigen::MatrixXd> solve_matrix(const Eigen::MatrixXd& src_matrix,
+                                                         const Eigen::MatrixXd& target_matrix);
 
 int main(int argc, char* argv[]) {
     if (argc != 2) {
@@ -24,7 +27,7 @@ int main(int argc, char* argv[]) {
 
     for (const std::string& line : lines) {
         std::vector<std::vector<int>> buttons = get_buttons(line);
-        std::vector<int> joltage              = get_joltage(line);
+        std::vector<double> joltage           = get_joltage(line);
 
         std::cout << std::format("Line -> {}", line) << std::endl;
         for (const std::vector<int>& btn : buttons) {
@@ -36,10 +39,20 @@ int main(int argc, char* argv[]) {
         }
 
         std::cout << "{";
-        for (int num : joltage) {
+        for (double num : joltage) {
             std::cout << num << ",";
         }
-        std::cout << "}\n\n";
+        std::cout << "}\n";
+
+        Eigen::MatrixXd button_matrix = build_buttons_matrix(buttons, joltage);
+        Eigen::VectorXd target_matrix =
+            Eigen::Map<const Eigen::VectorXd>(joltage.data(), static_cast<int>(joltage.size()));
+        std::cout << "SOURCE MATRIX >>> \n" << button_matrix << std::endl << std::endl;
+        std::cout << "TARGET MATRIX >>> \n" << target_matrix << std::endl << std::endl;
+
+        auto [kernel, simple_solution] = solve_matrix(button_matrix, target_matrix);
+        std::cout << "Kernel >>> \n" << kernel << std::endl << std::endl;
+        std::cout << "Simple solution >>> \n" << simple_solution << std::endl << std::endl;
     }
     // Eigen::MatrixXd A(4, 6);
     // Eigen::MatrixXd b(4, 1);
@@ -92,7 +105,7 @@ std::vector<std::vector<int>> get_buttons(const std::string& line) {
     return buttons;
 }
 
-std::vector<int> get_joltage(const std::string& line) {
+std::vector<double> get_joltage(const std::string& line) {
     std::vector<std::string> matches;
 
     std::regex pattern(R"re(\{\d+(,\d+)*\})re");
@@ -108,15 +121,41 @@ std::vector<int> get_joltage(const std::string& line) {
         throw std::invalid_argument(std::format("ERROR! There are no joltage matches joltage for input {}", line));
     }
 
-    std::vector<int> joltage;
+    std::vector<double> joltage;
     std::string joltage_str = matches.at(0);
     std::regex number_pattern(R"(\d+)");
     for (std::sregex_iterator num_it(joltage_str.begin(), joltage_str.end(), number_pattern), end; num_it != end;
          num_it++) {
-        joltage.push_back(std::stoi(num_it->str()));
+        joltage.push_back(std::stod(num_it->str()));
     }
 
     return joltage;
 }
 
-// Eigen::MatrixXd build_buttons_matrix(const std::vector<std::string>& buttons, const std::string& joltage) {}
+Eigen::MatrixXd build_buttons_matrix(const std::vector<std::vector<int>>& buttons, const std::vector<double>& joltage) {
+    const int rows = static_cast<int>(joltage.size());
+    const int cols = static_cast<int>(buttons.size());
+
+    Eigen::MatrixXd matrix(rows, cols);
+    matrix.fill(0);
+
+    for (int col = 0; col < cols; col++) {
+        std::vector<int> btn = buttons.at(static_cast<std::size_t>(col));
+        for (int row : btn) {
+            matrix(row, col) = 1;
+        }
+    }
+
+    return matrix;
+}
+
+std::pair<Eigen::MatrixXd, Eigen::MatrixXd> solve_matrix(const Eigen::MatrixXd& src_matrix,
+                                                         const Eigen::MatrixXd& target_matrix) {
+    Eigen::ColPivHouseholderQR<Eigen::MatrixXd> qr = src_matrix.colPivHouseholderQr();
+    Eigen::FullPivLU full_pivot                    = src_matrix.fullPivLu();
+    Eigen::MatrixXd kernel                         = full_pivot.kernel();
+    Eigen::MatrixXd simple_solution                = qr.solve(target_matrix);
+
+    std::pair<Eigen::MatrixXd, Eigen::MatrixXd> pair(kernel, simple_solution);
+    return pair;
+}
