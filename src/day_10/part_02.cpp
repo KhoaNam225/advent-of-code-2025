@@ -11,6 +11,37 @@
 #include <regex>
 #include <stdexcept>
 
+template <typename T>
+std::ostream& operator<<(std::ostream& out, const std::vector<T>& vector) {
+    out << "[";
+    for (int i = 0; i < vector.size(); i++) {
+        out << vector[i];
+        if (i < vector.size() - 1) {
+            out << ",";
+        }
+    }
+    out << "]";
+    return out;
+}
+
+void print_odormeter_sequence(std::vector<int>& values, int max_value) {
+    int size          = values.size();
+    int current_digit = size - 1;
+
+    while (current_digit >= 0) {
+        std::cout << values << std::endl;
+
+        int i = size - 1;
+        values[i]++;
+        while (values[i] > max_value && i >= 0) {
+            values[i] = 0;
+            if (i > 0) values[i - 1]++;
+            i--;
+        }
+        current_digit = std::min(current_digit, i);
+    }
+}
+
 std::vector<std::vector<int>> get_buttons(const std::string& line) {
     std::vector<std::vector<int>> buttons;
 
