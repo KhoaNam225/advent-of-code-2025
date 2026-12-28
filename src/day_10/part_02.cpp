@@ -232,6 +232,30 @@ std::vector<std::vector<int>> find_all_assignments_for_free_variables(int free_v
     return all_assignments;
 }
 
+std::vector<std::vector<std::pair<int, int>>> free_variables_with_idx(
+    const Eigen::MatrixXd& rref, std::vector<std::vector<int>> free_variables_assignments,
+    std::vector<int> pivot_cols) {
+    std::vector<int> free_cols;
+    for (int i = 0; i < static_cast<int>(rref.cols()) - 1; i++) {
+        bool is_pivot = std::find(pivot_cols.begin(), pivot_cols.end(), i) != pivot_cols.end();
+        if (!is_pivot) {
+            free_cols.push_back(i);
+        }
+    }
+
+    std::vector<std::vector<std::pair<int, int>>> free_vars_with_idx;
+
+    for (const std::vector<int>& assignment : free_variables_assignments) {
+        std::vector<std::pair<int, int>> assignment_with_idx;
+        for (std::size_t idx = 0; idx < assignment.size(); idx++) {
+            assignment_with_idx.push_back(std::pair<int, int>(assignment[idx], idx));
+        }
+        free_vars_with_idx.push_back(assignment_with_idx);
+    }
+
+    return free_vars_with_idx;
+}
+
 int main(int argc, char* argv[]) {
     if (argc != 2) {
         std::cout << std::format("Usage: {} <input_file>", argv[0]) << std::endl;
@@ -278,11 +302,17 @@ int main(int argc, char* argv[]) {
         int free_variables_count = static_cast<int>(button_matrix.cols()) - static_cast<int>(pivot_cols.size());
         std::vector<std::vector<int>> all_free_vars_assignment =
             find_all_assignments_for_free_variables(free_variables_count, max_joltage);
+        std::vector<std::vector<std::pair<int, int>>> free_vars_with_idx =
+            free_variables_with_idx(rref_matrix, all_free_vars_assignment, pivot_cols);
 
-        // std::cout << "==== FREE VARIABLES ASSIGNMENTS ====\n";
-        // for (const std::vector<int>& assignment : all_free_vars_assignment) {
-        //     std::cout << assignment << std::endl;
-        // }
+        std::cout << "==== FREE VARIABLES ASSIGNMENTS ====\n";
+        for (const std::vector<std::pair<int, int>>& assignment : free_vars_with_idx) {
+            std::cout << "[";
+            for (const std::pair<int, int>& assignment_with_idx : assignment) {
+                std::cout << "(" << assignment_with_idx.first << ", " << assignment_with_idx.second << "),";
+            }
+            std::cout << "]\n";
+        }
 
         //         auto [kernel, simple_solution] = solve_matrix(button_matrix, target_matrix);
         //         std::cout << "Kernel >>> \n" << kernel << std::endl << std::endl;
