@@ -31,7 +31,7 @@ std::vector<std::vector<int>> get_buttons(const std::string& line) {
     return buttons;
 }
 
-std::vector<double> get_joltage(const std::string& line) {
+std::vector<int> get_joltage(const std::string& line) {
     std::vector<std::string> matches;
 
     std::regex pattern(R"re(\{\d+(,\d+)*\})re");
@@ -47,18 +47,18 @@ std::vector<double> get_joltage(const std::string& line) {
         throw std::invalid_argument(std::format("ERROR! There are no joltage matches joltage for input {}", line));
     }
 
-    std::vector<double> joltage;
+    std::vector<int> joltage;
     std::string joltage_str = matches.at(0);
     std::regex number_pattern(R"(\d+)");
     for (std::sregex_iterator num_it(joltage_str.begin(), joltage_str.end(), number_pattern), end; num_it != end;
          num_it++) {
-        joltage.push_back(std::stod(num_it->str()));
+        joltage.push_back(std::stoi(num_it->str()));
     }
 
     return joltage;
 }
 
-Eigen::MatrixXd build_buttons_matrix(const std::vector<std::vector<int>>& buttons, const std::vector<double>& joltage) {
+Eigen::MatrixXd build_buttons_matrix(const std::vector<std::vector<int>>& buttons, const std::vector<int>& joltage) {
     const int rows = static_cast<int>(joltage.size());
     const int cols = static_cast<int>(buttons.size());
 
@@ -203,6 +203,35 @@ std::pair<std::vector<int>, Eigen::MatrixXd> do_rref(const Eigen::MatrixXd& matr
     return std::pair<std::vector<int>, Eigen::MatrixXd>(pivot_cols, rref_matrix);
 }
 
+std::vector<std::vector<int>> find_all_assignments_for_free_variables(int free_vars_count, int max_value) {
+    std::vector<std::vector<int>> all_assignments;
+    std::vector<int> current_assignment(static_cast<std::size_t>(free_vars_count));
+    int current_position = free_vars_count - 1;
+
+    while (current_position >= 0) {
+        all_assignments.push_back(current_assignment);
+
+        int i           = free_vars_count - 1;
+        std::size_t idx = static_cast<std::size_t>(i);
+
+        current_assignment[idx]++;
+        while (i >= 0 && current_assignment[idx] > max_value) {
+            current_assignment[idx] = 0;
+
+            if (i > 0) {
+                current_assignment[idx - 1]++;
+            }
+
+            i--;
+            idx--;
+        }
+
+        current_position = std::min(current_position, i);
+    }
+
+    return all_assignments;
+}
+
 int main(int argc, char* argv[]) {
     if (argc != 2) {
         std::cout << std::format("Usage: {} <input_file>", argv[0]) << std::endl;
@@ -214,8 +243,8 @@ int main(int argc, char* argv[]) {
 
     for (const std::string& line : lines) {
         std::vector<std::vector<int>> buttons = get_buttons(line);
-        std::vector<double> joltage           = get_joltage(line);
-        // double max_joltage                    = *std::min_element(joltage.begin(), joltage.end());
+        std::vector<int> joltage              = get_joltage(line);
+        int max_joltage                       = *std::max_element(joltage.begin(), joltage.end());
 
         std::cout << std::format("Line -> {}", line) << std::endl;
         for (const std::vector<int>& btn : buttons) {
@@ -233,8 +262,8 @@ int main(int argc, char* argv[]) {
         std::cout << "}\n";
 
         Eigen::MatrixXd button_matrix = build_buttons_matrix(buttons, joltage);
-        Eigen::VectorXd target_matrix =
-            Eigen::Map<const Eigen::VectorXd>(joltage.data(), static_cast<int>(joltage.size()));
+        Eigen::VectorXd target_matrix = Eigen::Map<const Eigen::VectorXd>(
+            (std::vector<double>(joltage.begin(), joltage.end())).data(), static_cast<int>(joltage.size()));
 
         Eigen::MatrixXd augemented_matrix(button_matrix.rows(), button_matrix.cols() + 1);
         augemented_matrix << button_matrix, target_matrix;
@@ -245,6 +274,15 @@ int main(int argc, char* argv[]) {
         std::cout << "==== AUGMENTED MATRIX ====\n" << augemented_matrix << std::endl << std::endl;
         std::cout << "==== RREF ====\n" << rref_matrix << std::endl << std::endl;
         std::cout << "==== PIVOT COLUMNS ====\n" << pivot_cols << std::endl << std::endl;
+
+        int free_variables_count = static_cast<int>(button_matrix.cols()) - static_cast<int>(pivot_cols.size());
+        std::vector<std::vector<int>> all_free_vars_assignment =
+            find_all_assignments_for_free_variables(free_variables_count, max_joltage);
+
+        // std::cout << "==== FREE VARIABLES ASSIGNMENTS ====\n";
+        // for (const std::vector<int>& assignment : all_free_vars_assignment) {
+        //     std::cout << assignment << std::endl;
+        // }
 
         //         auto [kernel, simple_solution] = solve_matrix(button_matrix, target_matrix);
         //         std::cout << "Kernel >>> \n" << kernel << std::endl << std::endl;
