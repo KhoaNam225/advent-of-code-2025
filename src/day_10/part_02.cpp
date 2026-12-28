@@ -248,7 +248,7 @@ std::vector<std::vector<std::pair<int, int>>> free_variables_with_idx(
     for (const std::vector<int>& assignment : free_variables_assignments) {
         std::vector<std::pair<int, int>> assignment_with_idx;
         for (std::size_t idx = 0; idx < assignment.size(); idx++) {
-            assignment_with_idx.push_back(std::pair<int, int>(assignment[idx], idx));
+            assignment_with_idx.push_back(std::pair<int, int>(assignment[idx], free_cols[idx]));
         }
         free_vars_with_idx.push_back(assignment_with_idx);
     }
