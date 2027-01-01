@@ -59,6 +59,20 @@ void parse_line_into_node(const std::string& line, std::unordered_map<std::strin
     }
 }
 
+void dfs(Node* start) {
+    if (start->visited) return;
+
+    start->visited = true;
+    start->reachable_paths_count++;
+    std::vector<Node*> neighbours = start->adjacents;
+
+    for (Node* neighbour : neighbours) {
+        dfs(neighbour);
+    }
+
+    start->visited = false;
+}
+
 int main(int argc, char* argv[]) {
     if (argc != 2) {
         std::cout << std::format("Usage: {} <input_file>", argv[0]) << std::endl;
@@ -76,6 +90,12 @@ int main(int argc, char* argv[]) {
     for (const auto& [key, value] : node_map) {
         print_node(value);
     }
+
+    Node& start_node = node_map.at("you");
+    dfs(&start_node);
+
+    Node& end_node = node_map.at("out");
+    std::cout << "RESULT: " << end_node.reachable_paths_count << std::endl;
 
     return 0;
 }
